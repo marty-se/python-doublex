@@ -476,7 +476,7 @@ class Property(property, Observable):
 
     def set_value(self, obj, value):
         prop = self.double._proxy.get_class_attr(self.key)
-        if prop.fset is None:
+        if isinstance(prop, property) and prop.fset is None:
             raise AttributeError("can't set attribute %s" % self.key)
 
         invocation = self.manage(PropertySet(self.double, self.key, value))
@@ -502,6 +502,23 @@ class AttributeFactory(object):
         function           = Method,
         _tuplegetter       = Property,
         )
+
+    @classmethod
+    def register(cls, typename, factory):
+        """Register `factory` for collaborator attributes of type `typename`.
+
+        Lets third-party descriptors (SQLAlchemy's ``InstrumentedAttribute``
+        and ``memoized_property``, Django model fields...) be doubled as
+        properties instead of being copied verbatim onto the double::
+
+            AttributeFactory.register('memoized_property', Property)
+        """
+        cls.typemap[typename] = factory
+
+    @classmethod
+    def produces_property(cls, typename):
+        factory = cls.typemap.get(typename)
+        return isinstance(factory, type) and issubclass(factory, property)
 
     @classmethod
     def create(cls, double, key):

@@ -21,6 +21,7 @@ import inspect
 from inspect import getcallargs
 
 from .internal import ANY_ARG
+from .internal import AttributeFactory
 
 
 def get_func(func):
@@ -42,7 +43,7 @@ class Proxy(object):
         return None
 
     def get_signature(self, method_name):
-        if self.is_property(method_name) or self.is_namedtuple_field(method_name):
+        if self.is_property(method_name):
             return PropertySignature(self, method_name)
 
         if not self.is_method_or_func(method_name):
@@ -51,15 +52,15 @@ class Proxy(object):
         return MethodSignature(self, method_name)
 
     def is_property(self, attr_name):
-        attr = getattr(self.collaborator_class, attr_name)
-        return isinstance(attr, property)
+        try:
+            attr = getattr(self.collaborator_class, attr_name)
+        except AttributeError:
+            return False
 
-    def collaborator_is_namedtuple(self):
-        return issubclass(self.collaborator_class, tuple) and hasattr(self.collaborator_class, '_fields')
+        if isinstance(attr, property):
+            return True
 
-    def is_namedtuple_field(self, attr_name):
-        attr = getattr(self.collaborator_class, attr_name)
-        return self.collaborator_is_namedtuple() and type(attr).__name__ == '_tuplegetter'
+        return AttributeFactory.produces_property(type(attr).__name__)
 
     def is_method_or_func(self, method_name):
         func = getattr(self.collaborator, method_name)

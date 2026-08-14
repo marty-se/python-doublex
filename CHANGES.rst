@@ -1,3 +1,9 @@
+Unreleased
+==========
+
+- Add AttributeFactory.register() to support third-party descriptors
+- Fix setting attributes backed by non-property descriptors (namedtuple fields)
+
 20230214
 ========
 
