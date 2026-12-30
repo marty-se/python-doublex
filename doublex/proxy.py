@@ -18,6 +18,7 @@
 # along with this program; if not, write to the Free Software
 # Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 import inspect
+import types
 from inspect import getcallargs
 
 from .internal import ANY_ARG
@@ -41,6 +42,9 @@ class Proxy(object):
     def collaborator_classname(self):
         return None
 
+    def get_attr_typename(self, key):
+        return self.get_attr_type(key).__name__
+
     def get_signature(self, method_name):
         if not self.is_method_or_func(method_name):
             return BuiltinSignature(self, method_name)
@@ -63,8 +67,8 @@ class Proxy(object):
 
 
 class DummyProxy(Proxy):
-    def get_attr_typename(self, key):
-        return 'instancemethod'
+    def get_attr_type(self, key):
+        return types.MethodType
 
     def same_method(self, name1, name2):
         return name1 == name2
@@ -101,7 +105,7 @@ class CollaboratorProxy(Proxy):
     def assure_signature_matches(self, invocation):
         invocation.context.signature.assure_matches(invocation.context)
 
-    def get_attr_typename(self, key):
+    def get_attr_type(self, key):
         def raise_no_attribute():
             reason = "'%s' object has no attribute '%s'" % \
                 (self.collaborator_classname(), key)
@@ -109,14 +113,14 @@ class CollaboratorProxy(Proxy):
 
         try:
             attr = getattr(self.collaborator_class, key)
-            return type(attr).__name__
+            return type(attr)
         except AttributeError:
             if self.collaborator is self.collaborator_class:
                 raise_no_attribute()
 
         try:
             attr = getattr(self.collaborator, key)
-            return type(attr).__name__
+            return type(attr)
         except AttributeError:
             raise_no_attribute()
 

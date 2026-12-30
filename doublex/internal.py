@@ -497,7 +497,8 @@ class Property(property, Observable):
         if self.double._proxy.is_namedtuple_field(self.key):
             return not self.double._setting_up
 
-        return self.double._proxy.get_class_attr(self.key).fset is None
+        attr = self.double._proxy.get_class_attr(self.key)
+        return isinstance(attr, property) and attr.fset is None
 
 
 class AttributeFactory(object):
@@ -514,11 +515,32 @@ class AttributeFactory(object):
         _tuplegetter       = Property,
         )
 
+    _registered = {}
+
+    @classmethod
+    def register(cls, attr_type, factory=Property):
+        """Set how collaborator attributes of type `attr_type` are doubled.
+
+        By default they are doubled as properties, so they can be stubbed and
+        spied. Otherwise, `factory` is called with the double and the attribute
+        name, and must return the attribute to set on the double.
+
+        `attr_type` is matched exactly, subclasses are not included. It may also
+        be a type name, for types that can not be imported. A registered type
+        has precedence over a registered name, and both over the defaults.
+
+        Registrations are global. Use unregister() to remove them.
+        """
+        cls._registered[attr_type] = factory
+
+    @classmethod
+    def unregister(cls, attr_type):
+        """Remove a registration, restoring the default behavior."""
+        del cls._registered[attr_type]
+
     @classmethod
     def create(cls, double, key):
-        get_actual_attr = lambda double, key: double._proxy.get_attr(key)
-        typename = double._proxy.get_attr_typename(key)
-        factory = cls.typemap.get(typename, get_actual_attr)
+        factory = cls._get_factory(double._proxy.get_attr_type(key))
         attr = factory(double, key)
 
         if isinstance(attr, property):
@@ -528,6 +550,16 @@ class AttributeFactory(object):
 
         for hook in double._new_attr_hooks:
             hook(attr)
+
+    @classmethod
+    def _get_factory(cls, attr_type):
+        typename = attr_type.__name__
+        for registered in (attr_type, typename):
+            if registered in cls._registered:
+                return cls._registered[registered]
+
+        get_actual_attr = lambda double, key: double._proxy.get_attr(key)
+        return cls.typemap.get(typename, get_actual_attr)
 
 
 class SpyBase(object):

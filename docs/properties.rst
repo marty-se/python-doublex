@@ -64,6 +64,48 @@ Continuing previous example:
    assert_that(spy, never(property_set('prop').to(6)))
 
 
+Doubling other descriptors
+--------------------------
+
+Only properties and namedtuple fields are doubled as properties by default. Use
+``AttributeFactory.register()`` to do the same with other descriptors, like
+``functools.cached_property`` or the ones provided by third-party libraries:
+
+
+.. sourcecode:: python
+
+   from functools import cached_property
+   from doublex import AttributeFactory, Stub, assert_that, is_
+
+   class Collaborator(object):
+       @cached_property
+       def prop(self):
+           return 1
+
+   AttributeFactory.register(cached_property)
+
+   with Stub(Collaborator) as stub:
+       stub.prop.returns(2)
+
+   assert_that(stub.prop, is_(2))
+
+   AttributeFactory.unregister(cached_property)
+
+
+The type is matched exactly, so subclasses must be registered too. If the type can not be
+imported, its name may be given instead, ie: ``register('cached_property')``.
+
+Registrations are global, so it is usually best to do them once, before running the tests.
+
+To double the attribute as something else than a property, give a factory. It is called with
+the double and the attribute name, and returns the attribute to set on the double:
+
+
+.. sourcecode:: python
+
+   AttributeFactory.register(cached_property, lambda double, name: Stub())
+
+
 Mocking properties
 ------------------
 

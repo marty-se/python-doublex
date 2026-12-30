@@ -3,7 +3,7 @@
 from .doubles import *
 from .matchers import *
 from .tracer import Tracer
-from .internal import WrongApiUsage
+from .internal import AttributeFactory, WrongApiUsage
 
 try:
     from ._version import *

@@ -3,6 +3,7 @@ Unreleased
 
 - Fix doubling of callables that are only set on the collaborator instance
 - Allow stubbing namedtuple fields by assignment, they are still read-only otherwise
+- Add AttributeFactory.register() to support doubling third-party descriptors
 
 20230214
 ========
