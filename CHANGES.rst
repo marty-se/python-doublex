@@ -1,3 +1,8 @@
+Unreleased
+==========
+
+- Fix doubling of callables that are only set on the collaborator instance
+
 20230214
 ========
 

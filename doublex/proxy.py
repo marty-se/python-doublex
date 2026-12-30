@@ -42,24 +42,13 @@ class Proxy(object):
         return None
 
     def get_signature(self, method_name):
-        if self.is_property(method_name) or self.is_namedtuple_field(method_name):
-            return PropertySignature(self, method_name)
-
         if not self.is_method_or_func(method_name):
             return BuiltinSignature(self, method_name)
 
         return MethodSignature(self, method_name)
 
-    def is_property(self, attr_name):
-        attr = getattr(self.collaborator_class, attr_name)
-        return isinstance(attr, property)
-
-    def collaborator_is_namedtuple(self):
-        return issubclass(self.collaborator_class, tuple) and hasattr(self.collaborator_class, '_fields')
-
-    def is_namedtuple_field(self, attr_name):
-        attr = getattr(self.collaborator_class, attr_name)
-        return self.collaborator_is_namedtuple() and type(attr).__name__ == '_tuplegetter'
+    def get_property_signature(self, attr_name):
+        return PropertySignature(self, attr_name)
 
     def is_method_or_func(self, method_name):
         func = getattr(self.collaborator, method_name)
@@ -106,8 +95,7 @@ class CollaboratorProxy(Proxy):
         return self.collaborator_class.__name__
 
     def assure_signature_matches(self, invocation):
-        signature = self.get_signature(invocation.name)
-        signature.assure_matches(invocation.context)
+        invocation.context.signature.assure_matches(invocation.context)
 
     def get_attr_typename(self, key):
         def raise_no_attribute():

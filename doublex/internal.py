@@ -176,8 +176,11 @@ class Invocation(object):
         self.double = double
         self.name = name
         self.context = context or InvocationContext()
-        self.context.signature = double._proxy.get_signature(name)
+        self.context.signature = self._get_signature()
         self.__delegate = func_returning(None)
+
+    def _get_signature(self):
+        return self.double._proxy.get_signature(self.name)
 
     @classmethod
     def _from_args(cls, double, name, args=(), kargs={}):
@@ -422,6 +425,9 @@ class InvocationFormatter(object):
 
 
 class PropertyInvocation(Invocation):
+    def _get_signature(self):
+        return self.double._proxy.get_property_signature(self.name)
+
     def __eq__(self, other):
         return self.name == other.name
 
