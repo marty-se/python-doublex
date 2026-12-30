@@ -50,6 +50,10 @@ class Proxy(object):
     def get_property_signature(self, attr_name):
         return PropertySignature(self, attr_name)
 
+    def is_namedtuple_field(self, attr_name):
+        return issubclass(self.collaborator_class, tuple) and \
+            attr_name in getattr(self.collaborator_class, '_fields', ())
+
     def is_method_or_func(self, method_name):
         func = getattr(self.collaborator, method_name)
         if inspect.ismethod(func):

@@ -481,8 +481,7 @@ class Property(property, Observable):
         return property_get
 
     def set_value(self, obj, value):
-        prop = self.double._proxy.get_class_attr(self.key)
-        if prop.fset is None:
+        if self._is_read_only():
             raise AttributeError("can't set attribute %s" % self.key)
 
         invocation = self.manage(PropertySet(self.double, self.key, value))
@@ -493,6 +492,12 @@ class Property(property, Observable):
             self.notify(value)
 
         self._apply_deactivation(self.double)
+
+    def _is_read_only(self):
+        if self.double._proxy.is_namedtuple_field(self.key):
+            return not self.double._setting_up
+
+        return self.double._proxy.get_class_attr(self.key).fset is None
 
 
 class AttributeFactory(object):

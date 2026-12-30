@@ -2,6 +2,7 @@ Unreleased
 ==========
 
 - Fix doubling of callables that are only set on the collaborator instance
+- Allow stubbing namedtuple fields by assignment, they are still read-only otherwise
 
 20230214
 ========

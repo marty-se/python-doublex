@@ -1,7 +1,7 @@
 from typing import NamedTuple
 from unittest import TestCase
 
-from doublex import Stub, Spy, assert_that, property_got, called
+from doublex import ProxySpy, Stub, Spy, assert_that, property_got, called, when
 from hamcrest import is_
 
 
@@ -21,6 +21,29 @@ class NamedtupleStubTests(TestCase):
 
         assert_that(stub.a, is_('hi'))
         assert_that(stub.method(5), is_('Nothing'))
+
+    def test_can_stub_field_by_assignment(self):
+        with Stub(NamedtupleCollaborator) as stub:
+            stub.a = 'hi'
+
+        assert_that(stub.a, is_('hi'))
+
+    def test_can_stub_field_by_assignment_using_when(self):
+        stub = Stub(NamedtupleCollaborator)
+
+        when(stub).a = 'hi'
+
+        assert_that(stub.a, is_('hi'))
+        self.assert_field_is_read_only(stub)
+
+    def test_field_is_read_only_after_setup(self):
+        self.assert_field_is_read_only(Stub(NamedtupleCollaborator))
+        self.assert_field_is_read_only(Spy(NamedtupleCollaborator))
+        self.assert_field_is_read_only(ProxySpy(NamedtupleCollaborator('hi', 1)))
+
+    def assert_field_is_read_only(self, double):
+        with self.assertRaisesRegex(AttributeError, "can't set attribute a"):
+            double.a = 'other'
 
 
 class NamedtupleSpyTests(TestCase):
